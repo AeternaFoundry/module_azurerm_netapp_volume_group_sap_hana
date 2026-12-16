@@ -159,6 +159,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volume_group_sap_hanas : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
         can(regex("^[-_\\da-zA-Z]{3,64}$", v.account_name))
       )
     ])
@@ -191,6 +199,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (can(regex("^(/[^/]+/[^/]+)+$", item.capacity_pool_id)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (item.proximity_placement_group_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.proximity_placement_group_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
         alltrue([for item in v.volume : (item.zone == null || (length(item.zone) > 0))])
       )
     ])
@@ -202,7 +226,7 @@ EOT
         alltrue([for item in v.volume : (contains(["data", "log", "shared", "data-backup", "log-backup"], item.volume_spec_name))])
       )
     ])
-    error_message = "must be one of: data, log, shared, data-backup, log-backup"
+    error_message = "must be one of: \"data\", \"log\", \"shared\", \"data-backup\", \"log-backup\""
   }
   validation {
     condition = alltrue([
@@ -218,7 +242,15 @@ EOT
         alltrue([for item in v.volume : (contains(["Premium", "Standard", "Ultra", "Flexible"], item.service_level))])
       )
     ])
-    error_message = "must be one of: Premium, Standard, Ultra, Flexible"
+    error_message = "must be one of: \"Premium\", \"Standard\", \"Ultra\", \"Flexible\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (can(regex("^(/[^/]+/[^/]+)+$", item.subnet_id)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -226,7 +258,7 @@ EOT
         alltrue([for item in v.volume : (alltrue([for x in item.protocols : contains(["NFSv4.1", "NFSv3"], x)]))])
       )
     ])
-    error_message = "must be one of: NFSv4.1, NFSv3"
+    error_message = "must be one of: \"NFSv4.1\", \"NFSv3\""
   }
   validation {
     condition = alltrue([
@@ -234,7 +266,7 @@ EOT
         alltrue([for item in v.volume : (contains(["ntfs", "unix"], item.security_style))])
       )
     ])
-    error_message = "must be one of: ntfs, unix"
+    error_message = "must be one of: \"ntfs\", \"unix\""
   }
   validation {
     condition = alltrue([
@@ -282,7 +314,7 @@ EOT
         alltrue([for item in v.volume : (item.network_features == null || (contains(["Basic", "Basic_Standard", "Standard", "Standard_Basic"], item.network_features)))])
       )
     ])
-    error_message = "must be one of: Basic, Basic_Standard, Standard, Standard_Basic"
+    error_message = "must be one of: \"Basic\", \"Basic_Standard\", \"Standard\", \"Standard_Basic\""
   }
   validation {
     condition = alltrue([
@@ -290,7 +322,23 @@ EOT
         alltrue([for item in v.volume : (item.data_protection_replication == null || (item.data_protection_replication.endpoint_type == null || (contains(["dst", "src"], item.data_protection_replication.endpoint_type))))])
       )
     ])
-    error_message = "must be one of: dst, src"
+    error_message = "must be one of: \"dst\", \"src\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (item.data_protection_replication == null || (length(trimspace(item.data_protection_replication.remote_volume_location)) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (item.data_protection_replication == null || (can(regex("^(/[^/]+/[^/]+)+$", item.data_protection_replication.remote_volume_resource_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -298,7 +346,15 @@ EOT
         alltrue([for item in v.volume : (item.data_protection_replication == null || (contains(["10minutes", "daily", "hourly"], item.data_protection_replication.replication_frequency)))])
       )
     ])
-    error_message = "must be one of: 10minutes, daily, hourly"
+    error_message = "must be one of: \"10minutes\", \"daily\", \"hourly\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (item.data_protection_snapshot_policy == null || (can(regex("^(/[^/]+/[^/]+)+$", item.data_protection_snapshot_policy.snapshot_policy_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -306,8 +362,16 @@ EOT
         alltrue([for item in v.volume : (item.encryption_key_source == null || (contains(["Microsoft.KeyVault", "Microsoft.NetApp"], item.encryption_key_source)))])
       )
     ])
-    error_message = "must be one of: Microsoft.KeyVault, Microsoft.NetApp"
+    error_message = "must be one of: \"Microsoft.KeyVault\", \"Microsoft.NetApp\""
   }
-  # Note: 17 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.netapp_volume_group_sap_hanas : (
+        alltrue([for item in v.volume : (item.key_vault_private_endpoint_id == null || (can(regex("^(/[^/]+/[^/]+)+$", item.key_vault_private_endpoint_id))))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
